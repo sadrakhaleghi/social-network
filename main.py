@@ -151,22 +151,39 @@ class SocialNetworkGUI:
         self.clear_frame()
         Label(self.root, text="Edit Profile", font=("Arial", 14)).pack(pady=10)
 
+        Label(self.root, text="New Username").pack()
+        self.new_username = Entry(self.root, width=30)
+        self.new_username.pack(pady=10)
+
+        Label(self.root, text="New Password").pack()
         self.new_password = Entry(self.root, width=30, show="*")
         self.new_password.pack(pady=10)
-        Label(self.root, text="New Password").pack()
 
         Button(self.root, text="Save", command=lambda: self.save_profile(username), width=20).pack(pady=10)
         Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
 
-    def save_profile(self, username):
+    def save_profile(self, old_username):
+        new_username = self.new_username.get()
         new_password = self.new_password.get()
-        if username in self.users:
-            self.users[username]["password"] = new_password
-            self.save_users()
-            messagebox.showinfo("Success", "Profile updated successfully!")
-            self.show_user_menu(username)
-        else:
-            messagebox.showerror("Error", "User not found!")
+
+        if not new_username or not new_password:
+            messagebox.showerror("Error", "Username and password cannot be empty!")
+            return
+
+        if new_username in self.users and new_username != old_username:
+            messagebox.showerror("Error", "Username already exists!")
+            return
+
+        # اگر یوزرنیم تغییر کرد، اطلاعات کاربر را به یوزرنیم جدید منتقل می‌کنیم
+        if new_username != old_username:
+            self.users[new_username] = self.users.pop(old_username)
+
+        # به‌روزرسانی رمز عبور
+        self.users[new_username]["password"] = new_password
+
+        self.save_users()
+        messagebox.showinfo("Success", "Profile updated successfully!")
+        self.show_user_menu(new_username)
 
     def delete_account(self, username):
         if username in self.users:
