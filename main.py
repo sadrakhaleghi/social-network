@@ -1,9 +1,16 @@
 import os
+from tkinter import *
+from tkinter import messagebox
 
+class SocialNetworkGUI:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Social Network")
+        self.users = self.load_users()
 
-class SocialNetwork:
-    def __init__(self):
-        self.users = {}  # username : [password, [posts]]
+        # تنظیمات پنجره اصلی
+        self.root.geometry("400x300")
+        self.show_main_menu()
 
     def load_users(self):
         users = {}
@@ -22,109 +29,155 @@ class SocialNetwork:
             with open("information.txt", "w") as file:
                 for username, data in self.users.items():
                     posts = ",".join(data["posts"])
-                    password = data["password"]
-                    line = username + "|" + password + "|" + posts + "\n"
-                    file.write(line)
+                    file.write(f"{username}|{data['password']}|{posts}\n")
             print("Users saved successfully!")
         except Exception as e:
             print(f"Error saving users: {e}")
 
-    def register_user(self):
+    def clear_frame(self):
+        for widget in self.root.winfo_children():
+            widget.destroy()
 
-        username = input("Enter a username: ")
+    def show_main_menu(self):
+        self.clear_frame()
+        Label(self.root, text="Social Network", font=("Arial", 16)).pack(pady=20)
+
+        Button(self.root, text="Register", command=self.show_register, width=20).pack(pady=10)
+        Button(self.root, text="Login", command=self.show_login, width=20).pack(pady=10)
+        Button(self.root, text="Exit", command=self.root.quit, width=20).pack(pady=10)
+
+    def show_register(self):
+        self.clear_frame()
+        Label(self.root, text="Register", font=("Arial", 14)).pack(pady=10)
+
+        self.register_username = Entry(self.root, width=30)
+        self.register_username.pack(pady=10)
+        Label(self.root, text="Username").pack()
+
+        self.register_password = Entry(self.root, width=30, show="*")
+        self.register_password.pack(pady=10)
+        Label(self.root, text="Password").pack()
+
+        Button(self.root, text="Register", command=self.register_user, width=20).pack(pady=10)
+        Button(self.root, text="Back", command=self.show_main_menu, width=20).pack(pady=10)
+
+    def register_user(self):
+        username = self.register_username.get()
+        password = self.register_password.get()
 
         if username in self.users:
-            print("Username already exists!")
+            messagebox.showerror("Error", "Username already exists!")
             return
-
-        password = input("Enter a password: ")
 
         self.users[username] = {"password": password, "posts": []}
         self.save_users()
-        print("Registration successful!")
+        messagebox.showinfo("Success", "Registration successful!")
+        self.show_main_menu()
+
+    def show_login(self):
+        self.clear_frame()
+        Label(self.root, text="Login", font=("Arial", 14)).pack(pady=10)
+
+        self.login_username = Entry(self.root, width=30)
+        self.login_username.pack(pady=10)
+        Label(self.root, text="Username").pack()
+
+        self.login_password = Entry(self.root, width=30, show="*")
+        self.login_password.pack(pady=10)
+        Label(self.root, text="Password").pack()
+
+        Button(self.root, text="Login", command=self.login_user, width=20).pack(pady=10)
+        Button(self.root, text="Back", command=self.show_main_menu, width=20).pack(pady=10)
 
     def login_user(self):
-        username = input("Enter your username: ")
+        username = self.login_username.get()
+        password = self.login_password.get()
+
         if username not in self.users:
-            print("User not found!")
-            return None
-        password = input("Enter your password: ")
+            messagebox.showerror("Error", "User not found!")
+            return
 
         if self.users[username]["password"] == password:
-            print("Login successful!")
-            return username
+            messagebox.showinfo("Success", "Login successful!")
+            self.show_user_menu(username)
         else:
-            print("Invalid username or password!")
-            return None
+            messagebox.showerror("Error", "Invalid username or password!")
+
+    def show_user_menu(self, username):
+        self.clear_frame()
+        Label(self.root, text=f"Welcome, {username}!", font=("Arial", 14)).pack(pady=10)
+
+        Button(self.root, text="Show Profile", command=lambda: self.show_profile(username), width=20).pack(pady=10)
+        Button(self.root, text="Create Post", command=lambda: self.create_post(username), width=20).pack(pady=10)
+        Button(self.root, text="Edit Profile", command=lambda: self.edit_profile(username), width=20).pack(pady=10)
+        Button(self.root, text="Delete Account", command=lambda: self.delete_account(username), width=20).pack(pady=10)
+        Button(self.root, text="Logout", command=self.show_main_menu, width=20).pack(pady=10)
 
     def show_profile(self, username):
+        self.clear_frame()
+        Label(self.root, text=f"Profile: {username}", font=("Arial", 14)).pack(pady=10)
+
         if username in self.users:
-            print(f"Username: {username}")
-            print("Posts:")
+            Label(self.root, text="Posts:").pack()
             for post in self.users[username]["posts"]:
-                print(f"- {post}")
+                Label(self.root, text=f"- {post}").pack()
         else:
-            print("User not found!")
+            Label(self.root, text="User not found!").pack()
+
+        Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
 
     def create_post(self, username):
+        self.clear_frame()
+        Label(self.root, text="Create Post", font=("Arial", 14)).pack(pady=10)
+
+        self.post_content = Entry(self.root, width=30)
+        self.post_content.pack(pady=10)
+        Label(self.root, text="Post Content").pack()
+
+        Button(self.root, text="Post", command=lambda: self.save_post(username), width=20).pack(pady=10)
+        Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
+
+    def save_post(self, username):
+        post = self.post_content.get()
         if username in self.users:
-            post = input("Enter your post: ")
             self.users[username]["posts"].append(post)
             self.save_users()
-            print("Post created successfully!")
+            messagebox.showinfo("Success", "Post created successfully!")
+            self.show_user_menu(username)
         else:
-            print("User not found!")
+            messagebox.showerror("Error", "User not found!")
 
     def edit_profile(self, username):
+        self.clear_frame()
+        Label(self.root, text="Edit Profile", font=("Arial", 14)).pack(pady=10)
+
+        self.new_password = Entry(self.root, width=30, show="*")
+        self.new_password.pack(pady=10)
+        Label(self.root, text="New Password").pack()
+
+        Button(self.root, text="Save", command=lambda: self.save_profile(username), width=20).pack(pady=10)
+        Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
+
+    def save_profile(self, username):
+        new_password = self.new_password.get()
         if username in self.users:
-            new_password = input("Enter new password: ")
             self.users[username]["password"] = new_password
             self.save_users()
-            print("Profile updated successfully!")
+            messagebox.showinfo("Success", "Profile updated successfully!")
+            self.show_user_menu(username)
         else:
-            print("User not found!")
+            messagebox.showerror("Error", "User not found!")
 
     def delete_account(self, username):
         if username in self.users:
             del self.users[username]
             self.save_users()
-            print("Account deleted successfully!")
+            messagebox.showinfo("Success", "Account deleted successfully!")
+            self.show_main_menu()
         else:
-            print("User not found!")
-
-    def main_menu(self):
-        while True:
-            print("\n1. Register\n2. Login\n3. Exit")
-            choice = input("Choose an option: ")
-
-            if choice == "1":
-                self.register_user()
-            elif choice == "2":
-                username = self.login_user()
-                if username:
-                    while True:
-                        print(
-                            "\n1. Show Profile\n2. Create Post\n3. Edit Profile\n4. Delete Account\n5. Logout")
-                        user_choice = input("Choose an option: ")
-                        if user_choice == "1":
-                            self.show_profile(username)
-                        elif user_choice == "2":
-                            self.create_post(username)
-                        elif user_choice == "3":
-                            self.edit_profile(username)
-                        elif user_choice == "4":
-                            self.delete_account(username)
-                            break
-                        elif user_choice == "5":
-                            break
-                        else:
-                            print("Invalid choice!")
-            elif choice == "3":
-                break
-            else:
-                print("Invalid choice!")
-
+            messagebox.showerror("Error", "User not found!")
 
 if __name__ == "__main__":
-    social_network = SocialNetwork()
-    social_network.main_menu()
+    root = Tk()
+    app = SocialNetworkGUI(root)
+    root.mainloop()
