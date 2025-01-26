@@ -8,8 +8,7 @@ class SocialNetworkGUI:
         self.root.title("Social Network")
         self.users = self.load_users()
 
-        # تنظیمات پنجره اصلی
-        self.root.geometry("400x300")
+        self.root.geometry("500x400")
         self.show_main_menu()
 
     def load_users(self):
@@ -106,7 +105,6 @@ class SocialNetworkGUI:
     def show_user_menu(self, username):
         self.clear_frame()
         Label(self.root, text=f"Welcome, {username}!", font=("Arial", 14)).pack(pady=10)
-
         Button(self.root, text="Show Profile", command=lambda: self.show_profile(username), width=20).pack(pady=10)
         Button(self.root, text="Create Post", command=lambda: self.create_post(username), width=20).pack(pady=10)
         Button(self.root, text="Edit Profile", command=lambda: self.edit_profile(username), width=20).pack(pady=10)
@@ -119,8 +117,12 @@ class SocialNetworkGUI:
 
         if username in self.users:
             Label(self.root, text="Posts:").pack()
-            for post in self.users[username]["posts"]:
-                Label(self.root, text=f"- {post}").pack()
+            for index, post in enumerate(self.users[username]["posts"]):
+                post_frame = Frame(self.root)
+                post_frame.pack(pady=5)
+                Label(post_frame, text=f"{index + 1}. {post}").pack(side=LEFT)
+                Button(post_frame, text="Edit", command=lambda idx=index: self.edit_post(username, idx)).pack(side=LEFT, padx=5)
+                Button(post_frame, text="Delete", command=lambda idx=index: self.delete_post(username, idx)).pack(side=LEFT, padx=5)
         else:
             Label(self.root, text="User not found!").pack()
 
@@ -147,26 +149,71 @@ class SocialNetworkGUI:
         else:
             messagebox.showerror("Error", "User not found!")
 
+    def edit_post(self, username, post_index):
+        self.clear_frame()
+        Label(self.root, text="Edit Post", font=("Arial", 14)).pack(pady=10)
+
+        self.edit_post_content = Entry(self.root, width=30)
+        self.edit_post_content.insert(0, self.users[username]["posts"][post_index])
+        self.edit_post_content.pack(pady=10)
+        Label(self.root, text="New Post Content").pack()
+
+        Button(self.root, text="Save", command=lambda: self.save_edited_post(username, post_index), width=20).pack(pady=10)
+        Button(self.root, text="Back", command=lambda: self.show_profile(username), width=20).pack(pady=10)
+
+    def save_edited_post(self, username, post_index):
+        new_post = self.edit_post_content.get()
+        if username in self.users:
+            self.users[username]["posts"][post_index] = new_post
+            self.save_users()
+            messagebox.showinfo("Success", "Post updated successfully!")
+            self.show_profile(username)
+        else:
+            messagebox.showerror("Error", "User not found!")
+
+    def delete_post(self, username, post_index):
+        if username in self.users:
+            del self.users[username]["posts"][post_index]
+            self.save_users()
+            messagebox.showinfo("Success", "Post deleted successfully!")
+            self.show_profile(username)
+        else:
+            messagebox.showerror("Error", "User not found!")
+
     def edit_profile(self, username):
         self.clear_frame()
         Label(self.root, text="Edit Profile", font=("Arial", 14)).pack(pady=10)
 
+        Label(self.root, text="New Username").pack()
+        self.new_username = Entry(self.root, width=30)
+        self.new_username.pack(pady=10)
+        Label(self.root, text="New Password").pack()
         self.new_password = Entry(self.root, width=30, show="*")
         self.new_password.pack(pady=10)
-        Label(self.root, text="New Password").pack()
 
         Button(self.root, text="Save", command=lambda: self.save_profile(username), width=20).pack(pady=10)
         Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
 
-    def save_profile(self, username):
+    def save_profile(self, old_username):
+        new_username = self.new_username.get()
         new_password = self.new_password.get()
-        if username in self.users:
-            self.users[username]["password"] = new_password
-            self.save_users()
-            messagebox.showinfo("Success", "Profile updated successfully!")
-            self.show_user_menu(username)
-        else:
-            messagebox.showerror("Error", "User not found!")
+
+        if not new_username or not new_password:
+            messagebox.showerror("Error", "Username and password cannot be empty!")
+            return
+
+        if new_username in self.users and new_username != old_username:
+            messagebox.showerror("Error", "Username already exists!")
+            return
+
+        if new_username != old_username:
+            self.users[new_username] = self.users.pop(old_username)
+
+        self.users[new_username]["password"] = new_password
+
+        self.save_users()
+        messagebox.showinfo("Success", "Profile updated successfully!")
+        self.show_user_menu(new_username)
 
     def delete_account(self, username):
         if username in self.users:
