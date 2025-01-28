@@ -266,7 +266,9 @@ class SocialNetworkGUI:
     def delete_account(self, username):
         if username in self.users:
             del self.users[username]
-            self.save_users()
+            with open("information.txt", "w") as file:
+                for username, data in self.users.items():
+                    file.delete(f"{username}|{data['password']}|{posts}\n")
             messagebox.showinfo("Success", "Account deleted successfully!")
             self.show_main_menu()
         else:
