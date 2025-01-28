@@ -146,6 +146,11 @@ class SocialNetworkGUI:
         self.clear_frame()
         Label(self.root, text=f"Profile: {username}", font=("Arial", 14)).pack(pady=10)
 
+        following_frame = Frame(self.root)
+        following_frame.pack(pady=10)
+        Button(following_frame , text="Show Followings" , command=lambda: self.show_followings(username) , width=20).pack(side=LEFT , padx=5)
+        Button(following_frame , text="Show Followers" , command=lambda: self.show_followers(username) , width=20).pack(side=LEFT , padx=5)
+
         if username in self.users:
             Label(self.root, text="Posts:").pack()
             for index, post in enumerate(self.users[username]["posts"]):
