@@ -1,3 +1,6 @@
+import graph_class
+import connection
+
 import os
 from tkinter import *
 from tkinter import messagebox
@@ -8,9 +11,10 @@ class SocialNetworkGUI:
         self.root.title("Social Network")
         self.users = self.load_users()
 
-        # تنظیمات پنجره اصلی
-        self.root.geometry("400x300")
+        self.root.geometry("500x400")
         self.show_main_menu()
+
+        self.usersGraph = graph_class.Graph()
 
     def load_users(self):
         users = {}
@@ -41,9 +45,10 @@ class SocialNetworkGUI:
     def show_main_menu(self):
         self.clear_frame()
         Label(self.root, text="Social Network", font=("Arial", 16)).pack(pady=20)
-
         Button(self.root, text="Register", command=self.show_register, width=20).pack(pady=10)
         Button(self.root, text="Login", command=self.show_login, width=20).pack(pady=10)
+        Button(self.root, text="Project Credits", command=self.show_credits, width=20).pack(pady=10)
+        Button(self.root, text="Contact Support", command=self.show_contact_support, width=20).pack(pady=10)
         Button(self.root, text="Exit", command=self.root.quit, width=20).pack(pady=10)
 
     def show_register(self):
@@ -87,8 +92,38 @@ class SocialNetworkGUI:
         Label(self.root, text="Password").pack()
 
         Button(self.root, text="Login", command=self.login_user, width=20).pack(pady=10)
+        Button(self.root, text="Forgot Password?", command=self.show_forgot_password, width=20).pack(pady=10)
         Button(self.root, text="Back", command=self.show_main_menu, width=20).pack(pady=10)
+    def show_forgot_password(self):
+        self.clear_frame()
+        Label(self.root, text="Forgot Password", font=("Arial", 14)).pack(pady=10)
 
+        self.forgot_username = Entry(self.root, width=30)
+        self.forgot_username.pack(pady=10)
+        Label(self.root, text="Enter Username").pack()
+
+        self.new_password = Entry(self.root, width=30, show="*")
+        self.new_password.pack(pady=10)
+        Label(self.root, text="New Password").pack()
+
+        Button(self.root, text="Reset Password", command=self.reset_password, width=20).pack(pady=10)
+        Button(self.root, text="Back", command=self.show_login, width=20).pack(pady=10)
+    def reset_password(self):
+        username = self.forgot_username.get()
+        new_password = self.new_password.get()
+
+        if username not in self.users:
+            messagebox.showerror("Error", "User not found!")
+            return
+
+        if not new_password:
+            messagebox.showerror("Error", "Password cannot be empty!")
+            return
+
+        self.users[username]["password"] = new_password
+        self.save_users()
+        messagebox.showinfo("Success", "Password reset successfully!")
+        self.show_login()
     def login_user(self):
         username = self.login_username.get()
         password = self.login_password.get()
@@ -106,7 +141,6 @@ class SocialNetworkGUI:
     def show_user_menu(self, username):
         self.clear_frame()
         Label(self.root, text=f"Welcome, {username}!", font=("Arial", 14)).pack(pady=10)
-
         Button(self.root, text="Show Profile", command=lambda: self.show_profile(username), width=20).pack(pady=10)
         Button(self.root, text="Create Post", command=lambda: self.create_post(username), width=20).pack(pady=10)
         Button(self.root, text="Edit Profile", command=lambda: self.edit_profile(username), width=20).pack(pady=10)
@@ -117,10 +151,21 @@ class SocialNetworkGUI:
         self.clear_frame()
         Label(self.root, text=f"Profile: {username}", font=("Arial", 14)).pack(pady=10)
 
+        following_frame = Frame(self.root)
+        following_frame.pack(pady=10)
+
+        #Show followings and followers
+        Button(following_frame , text="Show Followings" , command=lambda: connection.show_followings(self , username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
+        Button(following_frame , text="Show Followers" , command=lambda: connection.show_followers(self, username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
+
         if username in self.users:
             Label(self.root, text="Posts:").pack()
-            for post in self.users[username]["posts"]:
-                Label(self.root, text=f"- {post}").pack()
+            for index, post in enumerate(self.users[username]["posts"]):
+                post_frame = Frame(self.root)
+                post_frame.pack(pady=5)
+                Label(post_frame, text=f"{index + 1}. {post}").pack(side=LEFT)
+                Button(post_frame, text="Edit", command=lambda idx=index: self.edit_post(username, idx)).pack(side=LEFT, padx=5)
+                Button(post_frame, text="Delete", command=lambda idx=index: self.delete_post(username, idx)).pack(side=LEFT, padx=5)
         else:
             Label(self.root, text="User not found!").pack()
 
@@ -144,6 +189,37 @@ class SocialNetworkGUI:
             self.save_users()
             messagebox.showinfo("Success", "Post created successfully!")
             self.show_user_menu(username)
+        else:
+            messagebox.showerror("Error", "User not found!")
+
+    def edit_post(self, username, post_index):
+        self.clear_frame()
+        Label(self.root, text="Edit Post", font=("Arial", 14)).pack(pady=10)
+
+        self.edit_post_content = Entry(self.root, width=30)
+        self.edit_post_content.insert(0, self.users[username]["posts"][post_index])
+        self.edit_post_content.pack(pady=10)
+        Label(self.root, text="New Post Content").pack()
+
+        Button(self.root, text="Save", command=lambda: self.save_edited_post(username, post_index), width=20).pack(pady=10)
+        Button(self.root, text="Back", command=lambda: self.show_profile(username), width=20).pack(pady=10)
+
+    def save_edited_post(self, username, post_index):
+        new_post = self.edit_post_content.get()
+        if username in self.users:
+            self.users[username]["posts"][post_index] = new_post
+            self.save_users()
+            messagebox.showinfo("Success", "Post updated successfully!")
+            self.show_profile(username)
+        else:
+            messagebox.showerror("Error", "User not found!")
+
+    def delete_post(self, username, post_index):
+        if username in self.users:
+            del self.users[username]["posts"][post_index]
+            self.save_users()
+            messagebox.showinfo("Success", "Post deleted successfully!")
+            self.show_profile(username)
         else:
             messagebox.showerror("Error", "User not found!")
 
@@ -174,11 +250,13 @@ class SocialNetworkGUI:
             messagebox.showerror("Error", "Username already exists!")
             return
 
-        # اگر یوزرنیم تغییر کرد، اطلاعات کاربر را به یوزرنیم جدید منتقل می‌کنیم
         if new_username != old_username:
             self.users[new_username] = self.users.pop(old_username)
 
-        # به‌روزرسانی رمز عبور
+
+        if new_username != old_username:
+            self.users[new_username] = self.users.pop(old_username)
+
         self.users[new_username]["password"] = new_password
 
         self.save_users()
@@ -193,7 +271,20 @@ class SocialNetworkGUI:
             self.show_main_menu()
         else:
             messagebox.showerror("Error", "User not found!")
-
+    def show_contact_support(self):
+        self.clear_frame()
+        Label(self.root, text="Contact Support", font=("Arial", 14)).pack(pady=10)
+        Label(self.root, text="For any inquiries, please contact us at:", font=("Arial", 12)).pack(pady=5)
+        Label(self.root, text="Email: Khedria95@gmail.com", font=("Arial", 12), fg="blue").pack(pady=5)
+        Button(self.root, text="Back", command=self.show_main_menu, width=20).pack(pady=10)
+    def show_credits(self):
+        self.clear_frame()
+        Label(self.root, text="Project Credits", font=("Arial", 14)).pack(pady=10)
+        Label(self.root, text="Team Members:", font=("Arial", 12)).pack(pady=5)
+        Label(self.root, text="1. Amir Hossein Saleh").pack(pady=5)
+        Label(self.root, text="2. Amir Mohammad Khedri").pack(pady=5)
+        Label(self.root, text="3. Sadra Khaleghi").pack(pady=5)
+        Button(self.root, text="Back", command=self.show_main_menu, width=20).pack(pady=10)
 if __name__ == "__main__":
     root = Tk()
     app = SocialNetworkGUI(root)
