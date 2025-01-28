@@ -1,3 +1,6 @@
+import graph_class
+import connection
+
 import os
 from tkinter import *
 from tkinter import messagebox
@@ -10,6 +13,8 @@ class SocialNetworkGUI:
 
         self.root.geometry("500x400")
         self.show_main_menu()
+
+        self.usersGraph = graph_class.Graph()
 
     def load_users(self):
         users = {}
@@ -148,8 +153,10 @@ class SocialNetworkGUI:
 
         following_frame = Frame(self.root)
         following_frame.pack(pady=10)
-        Button(following_frame , text="Show Followings" , command=lambda: self.show_followings(username) , width=20).pack(side=LEFT , padx=5)
-        Button(following_frame , text="Show Followers" , command=lambda: self.show_followers(username) , width=20).pack(side=LEFT , padx=5)
+
+        #Show followings and followers
+        Button(following_frame , text="Show Followings" , command=lambda: connection.show_followings(self , username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
+        Button(following_frame , text="Show Followers" , command=lambda: connection.show_followers(self, username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
 
         if username in self.users:
             Label(self.root, text="Posts:").pack()
