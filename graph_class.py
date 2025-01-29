@@ -2,12 +2,14 @@ class Graph:
     def __init__(self):
         self.adjacency_list = {}
 
+    #add node
     def add_user(self, username):
         if username not in self.adjacency_list:
             self.adjacency_list[username] = []
         else:
             print(f"{username} already exists!")
 
+    #add directional connection to another node
     def follow(self, follower, following):
         if follower in self.adjacency_list and following in self.adjacency_list:
             if following not in self.adjacency_list[follower]:
@@ -17,10 +19,12 @@ class Graph:
         else:
             print("Invalid user(s)")
 
+    #destroy directional connection to another node
     def unfollow(self, follower, following):
         if follower in self.adjacency_list and following in self.adjacency_list[follower]:
             self.adjacency_list[follower].remove(following)
 
+    #delete a node
     def deleteAccount(self, username):
         if username in self.adjacency_list:
             for user in self.adjacency_list:
@@ -28,6 +32,7 @@ class Graph:
                     self.adjacency_list[user].remove(username)
             del self.adjacency_list[username]
 
+    #get connected nodes
     def get_followings(self, username):
         return self.adjacency_list.get(username, [])
 
