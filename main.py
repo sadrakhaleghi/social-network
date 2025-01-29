@@ -214,22 +214,33 @@ class SocialNetworkGUI:
 
 
     def calculate_similarity(self, username):
-        user_followers = set([u for u in self.usersGraph.adjacency_list if username in self.usersGraph.adjacency_list[u]])
+        user_followers = {u for u in self.usersGraph.adjacency_list if username in self.usersGraph.adjacency_list[u]}
         scores = {}
 
         for other_user in self.usersGraph.adjacency_list:
             if other_user == username or other_user in self.usersGraph.adjacency_list[username]:  
-                continue 
+                continue  # Skip self & users already followed
 
-            other_followers = set([u for u in self.usersGraph.adjacency_list if other_user in self.usersGraph.adjacency_list[u]])
+            other_followers = {u for u in self.usersGraph.adjacency_list if other_user in self.usersGraph.adjacency_list[u]}
             common_followers = user_followers & other_followers  
             unique_followers = user_followers | other_followers  
 
-            if unique_followers:
-                score = len(common_followers) / len(unique_followers)  
+            if unique_followers:  # Avoid division by zero
+                score = len(common_followers) / len(unique_followers)
                 scores[other_user] = score
 
-        return sorted(scores, key=scores.get, reverse=True)[:6]  
+        # 🔹 Step 1: Get top similar users
+        recommended_users = sorted(scores, key=scores.get, reverse=True)[:6]
+
+        # 🔹 Step 2: If fewer than 6 users, add new users
+        if len(recommended_users) < 6:
+            new_users = self.get_new_users(username)
+            for user in new_users:
+                if user not in recommended_users and len(recommended_users) < 6:
+                    recommended_users.append(user)
+
+        return recommended_users
+
     
 
     def get_new_users(self, username):
@@ -364,16 +375,14 @@ class SocialNetworkGUI:
     def delete_account(self, username):
         if username in self.users:
             del self.users[username]
-            with open("information.txt", "w") as file:
-                for username, data in self.users.items():
-                    posts = ",".join(data["posts"])
-                    file.write(f"{username}|{data['password']}|{posts}\n")    
-            # self.usersGraph.deleteAccount(username)
-            # self.save_users_by_connection()        
+            self.usersGraph.deleteAccount(username)  
+            self.save_users()
+            self.save_users_by_connection() 
             messagebox.showinfo("Success", "Account deleted successfully!")
             self.show_main_menu()
         else:
             messagebox.showerror("Error", "User not found!")
+
     def show_contact_support(self):
         self.clear_frame()
         Label(self.root, text="Contact Support", font=("Arial", 14)).pack(pady=10)
