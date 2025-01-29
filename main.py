@@ -218,21 +218,19 @@ class SocialNetworkGUI:
         scores = {}
 
         for other_user in self.usersGraph.adjacency_list:
-            if other_user == username or other_user in self.usersGraph.adjacency_list[username]:  
-                continue  # Skip self & users already followed
+            if other_user == username or other_user in self.usersGraph.adjacency_list[username]:
+                continue  
 
             other_followers = {u for u in self.usersGraph.adjacency_list if other_user in self.usersGraph.adjacency_list[u]}
-            common_followers = user_followers & other_followers  
-            unique_followers = user_followers | other_followers  
+            common_followers = user_followers & other_followers
+            unique_followers = user_followers | other_followers
 
-            if unique_followers:  # Avoid division by zero
+            if unique_followers:  
                 score = len(common_followers) / len(unique_followers)
                 scores[other_user] = score
 
-        # 🔹 Step 1: Get top similar users
         recommended_users = sorted(scores, key=scores.get, reverse=True)[:6]
-
-        # 🔹 Step 2: If fewer than 6 users, add new users
+            
         if len(recommended_users) < 6:
             new_users = self.get_new_users(username)
             for user in new_users:
@@ -361,17 +359,17 @@ class SocialNetworkGUI:
 
         if new_username != old_username:
             self.users[new_username] = self.users.pop(old_username)
-
-
-        if new_username != old_username:
-            self.users[new_username] = self.users.pop(old_username)
+            self.usersGraph.adjacency_list[new_username] = self.usersGraph.adjacency_list.pop(old_username)
+            for user in self.usersGraph.adjacency_list:
+                if old_username in self.usersGraph.adjacency_list[user]:
+                    self.usersGraph.adjacency_list[user].remove(old_username)
+                    self.usersGraph.adjacency_list[user].append(new_username)
 
         self.users[new_username]["password"] = new_password
-
         self.save_users()
+        self.save_users_by_connection()
         messagebox.showinfo("Success", "Profile updated successfully!")
         self.show_user_menu(new_username)
-
     def delete_account(self, username):
         if username in self.users:
             del self.users[username]
