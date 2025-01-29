@@ -353,7 +353,9 @@ class SocialNetworkGUI:
             with open("information.txt", "w") as file:
                 for username, data in self.users.items():
                     posts = ",".join(data["posts"])
-                    file.write(f"{username}|{data['password']}|{posts}\n")            
+                    file.write(f"{username}|{data['password']}|{posts}\n")    
+            # self.usersGraph.deleteAccount(username)
+            # self.save_users_by_connection()        
             messagebox.showinfo("Success", "Account deleted successfully!")
             self.show_main_menu()
         else:

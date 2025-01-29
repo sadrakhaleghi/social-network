@@ -1,4 +1,4 @@
-from tkinter import Label , Button
+from tkinter import Label , Button, LEFT ,Frame
 
 def show_followings(window, username, graph):
     window.clear_frame()
@@ -7,12 +7,17 @@ def show_followings(window, username, graph):
     followings = graph.get_followings(username)
     if followings:
         for user in followings:
-            Label(window.root, text=f"- {user}").pack()
-            Button(window.root , text="Unfollow" , command=lambda: window.unfollow(username , user), width=20).pack()
+            frame = Frame(window.root)
+            frame.pack(pady=5)
+
+            Label(frame, text=f"- {user}").pack(side=LEFT)
+            Button(frame, text="Unfollow", command=lambda u=user: window.unfollow(username, u), width=20).pack(side=LEFT)
+
     else:
-        Label(window.root, text="You're' not following anyone!").pack(pady=10)
+        Label(window.root, text="You're not following anyone!").pack(pady=10)
 
     Button(window.root, text="Back", command=lambda: window.show_profile(username), width=20).pack(pady=10)
+
 
 
 def show_followers(window, username,graph):

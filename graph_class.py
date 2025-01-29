@@ -21,12 +21,12 @@ class Graph:
         if follower in self.adjacency_list and following in self.adjacency_list[follower]:
             self.adjacency_list[follower].remove(following)
 
-    # def deleteAccount(self, username):
-    #     if username in self.adjacency_list:
-    #         for user in self.adjacency_list:
-    #             if username in self.adjacency_list[user]:
-    #                 self.adjacency_list[user].remove(username)
-    #         del self.adjacency_list[username]
+    def deleteAccount(self, username):
+        if username in self.adjacency_list:
+            for user in self.adjacency_list:
+                if username in self.adjacency_list[user]:
+                    self.adjacency_list[user].remove(username)
+            del self.adjacency_list[username]
 
     def get_followings(self, username):
         return self.adjacency_list.get(username, [])
