@@ -255,6 +255,20 @@ class SocialNetworkGUI:
             messagebox.showerror("Error")
 
 
+    def show_user_posts(self, viewer, target_user):
+        self.clear_frame()
+        Label(self.root, text=f"{target_user}'s Posts", font=("Arial", 14)).pack(pady=10)
+
+        if target_user in self.users and self.users[target_user]["posts"]:
+            for post in self.users[target_user]["posts"]:
+                Label(self.root, text=f"- {post}").pack()
+        else:
+            Label(self.root, text="No posts available!").pack(pady=10)
+
+        Button(self.root, text="Back", command=lambda: connection.show_followings(self, viewer, self.usersGraph), width=20).pack(pady=10)
+
+
+
     def create_post(self, username):
         self.clear_frame()
         Label(self.root, text="Create Post", font=("Arial", 14)).pack(pady=10)
