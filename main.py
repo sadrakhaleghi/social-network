@@ -15,6 +15,7 @@ class SocialNetworkGUI:
         self.show_main_menu()
 
         self.usersGraph = graph_class.Graph()
+        self.loadToGraph()
 
     def load_users(self):
         users = {}
@@ -37,6 +38,25 @@ class SocialNetworkGUI:
             print("Users saved successfully!")
         except Exception as e:
             print(f"Error saving users: {e}")
+
+    def loadToGraph(self):
+        if os.path.exists("connection.txt"):
+            with open("connection.txt", "r") as file:
+                for line in file:
+                    username, followings = line.strip().split("|")
+                    self.usersGraph.adjacency_list[username] = followings.split(",") if followings else []
+
+    def save_users_by_connection(self):
+        try:
+            with open("connection.txt", "w") as file:
+                for username, followings in self.usersGraph.adjacency_list.items():  # FIX: Use adjacency_list
+                    followings_str = ",".join(followings)  
+                    file.write(f"{username}|{followings_str}\n")  
+            print("Connections saved successfully!")
+        except Exception as e:
+            print(f"Error saving connections: {e}")
+
+
 
     def clear_frame(self):
         for widget in self.root.winfo_children():
@@ -76,6 +96,8 @@ class SocialNetworkGUI:
 
         self.users[username] = {"password": password, "posts": []}
         self.save_users()
+        self.usersGraph.add_user(username)
+        self.save_users_by_connection()
         messagebox.showinfo("Success", "Registration successful!")
         self.show_main_menu()
 
@@ -157,6 +179,7 @@ class SocialNetworkGUI:
         #Show followings and followers
         Button(following_frame , text="Show Followings" , command=lambda: connection.show_followings(self , username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
         Button(following_frame , text="Show Followers" , command=lambda: connection.show_followers(self, username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
+        Button(following_frame, text="Recommended", command=lambda: self.show_recommended_users(username), width=20).pack(side=LEFT, padx=5)
 
         if username in self.users:
             Label(self.root, text="Posts:").pack()
@@ -170,6 +193,67 @@ class SocialNetworkGUI:
             Label(self.root, text="User not found!").pack()
 
         Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
+
+
+    def show_recommended_users(self, username):
+        self.clear_frame()
+        Label(self.root, text="Recommended Users", font=("Arial", 14)).pack(pady=10)
+
+        recommended = self.calculate_similarity(username) 
+
+        if not recommended: 
+            recommended = self.get_new_users(username)
+
+        for user in recommended:
+            frame = Frame(self.root)
+            frame.pack(pady=5)
+            Label(frame, text=user, font=("Arial", 12)).pack(side=LEFT, padx=5)
+            Button(frame, text="Follow", command=lambda u=user: self.follow_user(username, u)).pack(side=LEFT, padx=5)
+
+        Button(self.root, text="Back", command=lambda: self.show_profile(username), width=20).pack(pady=10)
+
+
+    def calculate_similarity(self, username):
+        user_followers = set([u for u in self.usersGraph.adjacency_list if username in self.usersGraph.adjacency_list[u]])
+        scores = {}
+
+        for other_user in self.usersGraph.adjacency_list:
+            if other_user == username or other_user in self.usersGraph.adjacency_list[username]:  
+                continue 
+
+            other_followers = set([u for u in self.usersGraph.adjacency_list if other_user in self.usersGraph.adjacency_list[u]])
+            common_followers = user_followers & other_followers  
+            unique_followers = user_followers | other_followers  
+
+            if unique_followers:
+                score = len(common_followers) / len(unique_followers)  
+                scores[other_user] = score
+
+        return sorted(scores, key=scores.get, reverse=True)[:6]  
+    
+
+    def get_new_users(self, username):
+        all_users = list(self.usersGraph.adjacency_list.keys())[::-1]  
+        new_users = [u for u in all_users if u != username and u not in self.usersGraph.adjacency_list[username]]
+        return new_users[:6] 
+
+    def follow_user(self, follower, following):
+        if following not in self.usersGraph.adjacency_list[follower]:
+            self.usersGraph.follow(follower, following) 
+            self.save_users_by_connection()  
+            messagebox.showinfo("Success", f"You are now following {following}!")
+        else:
+            messagebox.showerror("Error", "You are already following this user!")
+
+
+    def unfollow(self, follower, following):
+        if follower in self.usersGraph.adjacency_list and following in self.usersGraph.adjacency_list[follower]:
+            self.usersGraph.unfollow(follower , following)
+            self.save_users_by_connection()
+            messagebox.showinfo("Success", f"You unfollowed {following}!")
+        else:
+            messagebox.showerror("Error")
+
 
     def create_post(self, username):
         self.clear_frame()

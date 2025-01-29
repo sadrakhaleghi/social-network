@@ -8,6 +8,7 @@ def show_followings(window, username, graph):
     if followings:
         for user in followings:
             Label(window.root, text=f"- {user}").pack()
+            Button(window.root , text="Unfollow" , command=lambda: window.unfollow(username , user), width=20).pack()
     else:
         Label(window.root, text="You're' not following anyone!").pack(pady=10)
 
