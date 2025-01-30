@@ -180,6 +180,7 @@ class SocialNetworkGUI:
         Button(following_frame , text="Show Followings" , command=lambda: connection.show_followings(self , username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
         Button(following_frame , text="Show Followers" , command=lambda: connection.show_followers(self, username, self.usersGraph) , width=20).pack(side=LEFT , padx=5)
         Button(following_frame, text="Recommended", command=lambda: self.show_recommended_users(username), width=20).pack(side=LEFT, padx=5)
+        Button(following_frame, text="Show All Users", command=lambda: self.show_all_users(username), width=20).pack(side=LEFT, padx=5)
 
         if username in self.users:
             Label(self.root, text="Posts:").pack()
@@ -193,6 +194,24 @@ class SocialNetworkGUI:
             Label(self.root, text="User not found!").pack()
 
         Button(self.root, text="Back", command=lambda: self.show_user_menu(username), width=20).pack(pady=10)
+
+    def show_all_users(self, username):
+        self.clear_frame()
+        Label(self.root, text="All Users", font=("Arial", 14)).pack(pady=10)
+
+        for user in self.usersGraph.adjacency_list.keys():
+            if user == username:
+                continue 
+
+            frame = Frame(self.root)
+            frame.pack(pady=5)
+
+            Label(frame, text=user, font=("Arial", 12)).pack(side=LEFT, padx=5)
+
+            if user not in self.usersGraph.adjacency_list[username]:
+                Button(frame, text="Follow", command=lambda u=user: self.follow_user(username, u), width=10).pack(side=LEFT, padx=5)
+
+        Button(self.root, text="Back", command=lambda: self.show_profile(username), width=20).pack(pady=10)
 
 
     def show_recommended_users(self, username):
@@ -223,11 +242,13 @@ class SocialNetworkGUI:
 
             other_followers = {u for u in self.usersGraph.adjacency_list if other_user in self.usersGraph.adjacency_list[u]}
             common_followers = user_followers & other_followers
-            unique_followers = user_followers | other_followers
-
+            t_unique_followers = user_followers | other_followers
+            unique_followers =list(set(t_unique_followers) - set(common_followers))
             if unique_followers:  
                 score = len(common_followers) / len(unique_followers)
                 scores[other_user] = score
+            elif not unique_followers and common_followers:
+                scores[other_user] = 1
 
         recommended_users = sorted(scores, key=scores.get, reverse=True)[:6]
             
